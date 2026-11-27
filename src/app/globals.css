@@ -1457,9 +1457,11 @@ main {
   display: flex;
   gap: 14px;
   margin-top: 15px;
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
 .assessment-grid > div {
-  flex: 1;
+  flex: 0 0 130px;
   background: #f5f8ee;
   border: 1px solid #e5ecd8;
   padding: 17px;
@@ -2691,6 +2693,13 @@ main {
 }
 .progress-compare > svg {
   color: #9aab8c;
+}
+.progress-delta {
+  font-size: 11px;
+  margin-top: 4px;
+}
+.chart-key .amber {
+  background: #c99a3b;
 }
 .admin-governance {
   list-style: none;

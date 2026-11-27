@@ -236,9 +236,10 @@ export function BarList({
 export interface TrendRow {
   label: string;
   value: number | null;
+  color?: string;
 }
 
-export function Trend({ rows }: { rows: TrendRow[] }) {
+export function Trend({ rows, baseline, ariaLabel }: { rows: TrendRow[]; baseline?: number; ariaLabel?: string }) {
   if (!rows.some((r) => r.value !== null))
     return (
       <Empty
@@ -251,7 +252,7 @@ export function Trend({ rows }: { rows: TrendRow[] }) {
     pad = 25,
     max = Math.ceil(Math.max(1, ...rows.map((r) => r.value || 0)) / 100) * 100;
   const points = rows.map((r, i) => ({
-    x: pad + (i * (width - pad * 2)) / (rows.length - 1),
+    x: pad + (i * (width - pad * 2)) / Math.max(1, rows.length - 1),
     y: height - pad - ((r.value || 0) / max) * (height - pad * 2),
     ...r,
   }));
@@ -263,6 +264,7 @@ export function Trend({ rows }: { rows: TrendRow[] }) {
         className="trend-svg"
         role="img"
         aria-label={
+          ariaLabel ??
           "Completed service sessions: " +
           rows.map((r) => r.label + " " + number(r.value)).join(", ")
         }
@@ -285,6 +287,25 @@ export function Trend({ rows }: { rows: TrendRow[] }) {
             />
           </g>
         ))}
+        {baseline !== undefined && (() => {
+          const baselineY = height - pad - (baseline / max) * (height - pad * 2);
+          return (
+            <>
+              <line
+                x1={pad}
+                x2={width - pad}
+                y1={baselineY}
+                y2={baselineY}
+                stroke="#d9b777"
+                strokeDasharray="4 4"
+                strokeWidth="1.5"
+              />
+              <text x={pad + 3} y={baselineY + 12} fontSize="10" fill="#b89050" textAnchor="start">
+                Baseline
+              </text>
+            </>
+          );
+        })()}
         <path
           d={
             d +
@@ -314,7 +335,7 @@ export function Trend({ rows }: { rows: TrendRow[] }) {
               cy={p.y}
               r="4.5"
               fill="#fff"
-              stroke="#527a5e"
+              stroke={p.color || "#527a5e"}
               strokeWidth="2"
             >
               <title>

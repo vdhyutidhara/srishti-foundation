@@ -747,6 +747,11 @@ interface Service {
   type: string;
   status: string;
 }
+interface ProgressPoint {
+  evalNo: number;
+  date: string;
+  pct: number;
+}
 interface Profile {
   id: string;
   name: string;
@@ -762,6 +767,7 @@ interface Profile {
   caregiver?: { mother: string; father: string; guardian: string; phone: string };
   goals: Goal[];
   assessments: Assessment[];
+  progress: ProgressPoint[];
   followups: Followup[];
   services: Service[];
 }
@@ -866,13 +872,68 @@ export function ProfileDialog({
             </div>
           </div>
           <div className="profile-section">
-            <h3>Assessment history</h3>
+            <h3>Progress monitoring</h3>
+            {resource.data.progress.length >= 2 ? (() => {
+              const prog = resource.data.progress;
+              const baseline = prog[0];
+              const latest = prog[prog.length - 1];
+              const rawDelta = latest.pct - baseline.pct;
+              const noChange = parseFloat(rawDelta.toFixed(1)) === 0;
+              const improved = rawDelta > 0;
+              const deltaStr = baseline.pct > 0
+                ? ((rawDelta / baseline.pct) * 100).toFixed(1) + "%"
+                : rawDelta.toFixed(1) + " pt";
+              return (
+                <>
+                  <div className="progress-compare">
+                    <div>
+                      <small>Baseline · Eval {baseline.evalNo}</small>
+                      <strong>{baseline.pct}<span>%</span></strong>
+                      <p>{date(baseline.date)}</p>
+                      <p className="progress-delta">Starting point</p>
+                    </div>
+                    <Icon name="arrow" size={22} />
+                    <div className="progress-latest">
+                      <small>Latest · Eval {latest.evalNo}</small>
+                      <strong>{latest.pct}<span>%</span></strong>
+                      <p>{date(latest.date)}</p>
+                      {noChange ? (
+                        <p className="progress-delta" style={{ color: "#9ca490" }}>No change</p>
+                      ) : (
+                        <p className="progress-delta" style={{ color: improved ? "#527a5e" : "#c99a3b" }}>
+                          {improved ? "↑ +" : "↓ "}{deltaStr}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Trend
+                    rows={prog.map((p) => ({
+                      label: "Eval " + p.evalNo,
+                      value: p.pct,
+                      color: p.pct >= baseline.pct ? "#527a5e" : "#c99a3b",
+                    }))}
+                    baseline={baseline.pct}
+                    ariaLabel={"Assessment progress: " + prog.map((p) => "Eval " + p.evalNo + " " + p.pct + "%").join(", ")}
+                  />
+                  <div className="chart-key">
+                    <span><i />Above baseline</span>
+                    <span><i className="amber" />Below baseline</span>
+                  </div>
+                </>
+              );
+            })() : (
+              <Empty
+                title="Not enough data"
+                text="Progress chart requires at least two completed evaluations."
+              />
+            )}
+            <h3 style={{ marginTop: "22px" }}>Assessment history</h3>
             <p className="muted">
               Assessment scores drawn from the reporting database.
             </p>
             <div className="assessment-grid">
-              {resource.data.assessments.map((a) => (
-                <div key={a.date}>
+              {resource.data.assessments.map((a, i) => (
+                <div key={i}>
                   <small>{date(a.date)}</small>
                   <strong>
                     {a.score}

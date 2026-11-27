@@ -82,6 +82,20 @@ export async function GET(
       FROM task_mstr WHERE task_serviceuser = ${taskQ.p(id)}
       ORDER BY task_date DESC`);
 
+    const progressQ = new Q(db as ConnectionPool);
+    const progressRows = await progressQ.query<Record<string, unknown>>(`
+      SELECT te.trevl_evalno,
+        MIN(COALESCE(te.trevl_evaldt, te.trevl_assigndt)) AS eval_date,
+        CAST(AVG(TRY_CAST(ts.trscr_percentagescore AS FLOAT)) AS DECIMAL(5,1)) AS avg_pct
+      FROM treatmentEvaluation_dtl te
+      INNER JOIN treatmentevaluationscore_dtl ts
+        ON ts.trscr_treval = te.trevl_id
+        AND ts.trscr_isActive = 1
+        AND ts.trscr_percentagescore IS NOT NULL
+      WHERE te.trevl_serviceuser = ${progressQ.p(id)}
+      GROUP BY te.trevl_evalno
+      ORDER BY MIN(COALESCE(te.trevl_evaldt, te.trevl_assigndt)) ASC, te.trevl_evalno ASC`);
+
     const scores = evals.recordset.map((e) => num(e.trevl_score));
     const scoreTotal = Math.max(1, ...scores);
 
@@ -125,6 +139,11 @@ export async function GET(
         score: num(e.trevl_score),
         total: scoreTotal,
         label: "Evaluation " + String(e.trevl_evalno ?? ""),
+      })),
+      progress: progressRows.recordset.map((r) => ({
+        evalNo: num(r.trevl_evalno),
+        date: toISO(r.eval_date),
+        pct: num(r.avg_pct),
       })),
       followups: tasks.recordset
         .filter((t) => isOpen(t.task_status))
